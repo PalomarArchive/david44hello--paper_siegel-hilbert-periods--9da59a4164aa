@@ -1,22 +1,23 @@
-# Siegel and Hilbert–Asai periods, critical values and mixed period bounds under explicit hypotheses
+# Affine-basis independence of signed Hilbert periods and critical values
 
 The [front page](../README.md) links to the paper and the original code release.
 
-Lean compares four conditional theorems. In common Lie coordinates it proves
-all-prime dimension formulas and subgroup equality at the specified comparison
-primes. Given period formulas and volume bounds, it derives the sharp Siegel and
-Hilbert critical-value thresholds, including the weight-20 degrees 80, 86 and 92.
-It also proves root exclusion with algebraic descent, affine-basis independence
-from a signed-family orbit bound and factorization, and a mixed period inequality
-over a one-motive base from explicit geometric and reduction hypotheses.
-The paper supplies the automorphic realizations, orbit and volume inputs and
-the passage to actual motivic groups.
+The single comparison is a conditional result on signed Hilbert periods.
+Given signed comparison, critical-value ratios, endpoint nonvanishing and
+volume estimates, Lean derives the effectiveness threshold and exact top
+Wan degree. With Yoshida factorization and a lower bound for the field of
+the entire signed Betti family, it proves transcendence degree d + 2 for
+the field of t and all signed periods. Every affine basis of d + 1 signatures
+gives two separate algebraically independent families over k. One consists
+of t and the selected periods. The other consists of t and one nonzero
+critical value for each selected sign. The paper supplies the geometric
+and automorphic inputs.
 
-The [guide](WHAT_TO_READ.md) describes the assumptions and proof files.
-[RegistryChallenge.lean](RegistryChallenge.lean) states the four targets independently
-using only Mathlib imports. Its four open proofs serve as comparison placeholders.
-[RegistrySolution.lean](RegistrySolution.lean) imports the proofs. The solution and
-library have no open proofs or custom axioms.
+The [guide](WHAT_TO_READ.md) maps the hypotheses to Theorems 4(3) and 6.7(3).
+[RegistryChallenge.lean](RegistryChallenge.lean) states the one target using
+only Mathlib imports. Its single open proof serves as a comparison placeholder.
+[RegistrySolution.lean](RegistrySolution.lean) imports the proof. The library
+and solution contain no open proofs or custom axioms.
 
 ## How to verify
 
@@ -32,10 +33,10 @@ The check verifies file hashes, builds the project and reads Lean's axiom report
 Its last line should read
 
 ```text
-Verified 38 mapped declarations, including all 4 comparison targets.
+Verified 38 mapped declarations, including the single comparison target.
 ```
 
-For the statements and their axiom reports alone, run `lake env lean PrintAxioms.lean`
+For the selected theorem and its axiom report, run `lake env lean PrintAxioms.lean`
 after building. The [guide](WHAT_TO_READ.md) includes the Comparator commands.
 
 Copyright (C) Dave Goel 2026--now. Licensed under the Apache License 2.0. See [LICENSE](../LICENSE).

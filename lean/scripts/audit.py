@@ -14,7 +14,7 @@ REPORT = re.compile(r"'([^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depe
 
 ROLES = {"row", "support", "compared"}
 INPUT_ROLES = ("compared, given inputs", "row, given inputs")
-EXPECTED_COMPARED = 4
+EXPECTED_COMPARED = ["SiegelHilbert118.hilbert_critical_periods"]
 
 
 def known_role(role):
@@ -28,7 +28,7 @@ def claims():
     names = [item["declaration"] for item in rows]
     config = json.loads((ROOT / "comparator.json").read_text())
     compared = [item["declaration"] for item in rows if item["role"].startswith("compared")]
-    if len(compared) != EXPECTED_COMPARED or set(compared) != set(config["theorem_names"]):
+    if compared != EXPECTED_COMPARED or compared != config["theorem_names"]:
         sys.exit("The listed comparison targets and Comparator configuration must agree.")
     if set(config["permitted_axioms"]) != STANDARD:
         sys.exit("Unexpected permitted axioms.")
@@ -64,7 +64,7 @@ def main():
         print(result.stdout, end="")
         result.check_returncode()
         check_reports(expected, result.stdout)
-    print(f"Verified {len(names)} mapped declarations, including all {len(compared)} comparison targets.")
+    print(f"Verified {len(names)} mapped declarations, including the single comparison target.")
 
 
 if __name__ == "__main__":

@@ -2,8 +2,9 @@
 module
 import SiegelHilbert118
 
-/-! # Siegel and Hilbert–Asai periods
+/-! # Signed Hilbert periods and critical values
 
-The four theorems are proved in the imported library. Their assumptions are
-specified independently in the Mathlib-only comparison file.
+The imported library proves the single compared theorem
+`SiegelHilbert118.hilbert_critical_periods` in `Proofs/CriticalValues.lean`.
+The Mathlib-only challenge states its hypotheses independently.
 -/

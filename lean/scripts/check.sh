@@ -12,8 +12,8 @@ else
   status=$?
   if ((status != 1)); then exit "$status"; fi
 fi
-test "$(grep -c '^  sorry$' RegistryChallenge.lean)" = 4
-test "$(grep -ow 'sorry' RegistryChallenge.lean | wc -l)" = 4
+test "$(grep -c '^  sorry$' RegistryChallenge.lean)" = 1
+test "$(grep -ow 'sorry' RegistryChallenge.lean | wc -l)" = 1
 if grep -nE '\baxiom\b' RegistryChallenge.lean; then
   echo 'Unexpected assumption in the comparison statements.' >&2
   exit 1

@@ -2,10 +2,7 @@
   "challenge_module": "RegistryChallenge",
   "solution_module": "RegistrySolution",
   "theorem_names": [
-    "SiegelHilbert118.all_prime_periods",
-    "SiegelHilbert118.siegel_critical_periods",
-    "SiegelHilbert118.hilbert_critical_periods",
-    "SiegelHilbert118.mixed_period_inequality"
+    "SiegelHilbert118.hilbert_critical_periods"
   ],
   "definition_names": [],
   "permitted_axioms": [

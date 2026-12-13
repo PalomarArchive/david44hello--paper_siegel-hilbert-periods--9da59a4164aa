@@ -1,22 +1,23 @@
 version: v0.4
 project:
-  name: Siegel and Hilbert–Asai periods, critical values and mixed period bounds under explicit hypotheses
+  name: Affine-basis independence of signed Hilbert periods and critical values
   description: >-
-    Lean compares four conditional theorems. In common Lie coordinates it proves
-    all-prime dimension formulas and subgroup equality at the specified comparison
-    primes. Given period formulas and volume bounds, it derives the sharp Siegel and
-    Hilbert critical-value thresholds, including the weight-20 degrees 80, 86 and 92.
-    It also proves root exclusion with algebraic descent, affine-basis independence
-    from a signed-family orbit bound and factorization, and a mixed period inequality
-    over a one-motive base from explicit geometric and reduction hypotheses.
-    The paper supplies the automorphic realizations, orbit and volume inputs and
-    the passage to actual motivic groups.
+    The single comparison is a conditional result on signed Hilbert periods.
+    Given signed comparison, critical-value ratios, endpoint nonvanishing and
+    volume estimates, Lean derives the effectiveness threshold and exact top
+    Wan degree. With Yoshida factorization and a lower bound for the field of
+    the entire signed Betti family, it proves transcendence degree d + 2 for
+    the field of t and all signed periods. Every affine basis of d + 1 signatures
+    gives two separate algebraically independent families over k. One consists
+    of t and the selected periods. The other consists of t and one nonzero
+    critical value for each selected sign. The paper supplies the geometric
+    and automorphic inputs.
   authors: ["Dave Goel"]
   responsible_maintainers: ["Dave Goel"]
   license: Apache-2.0
 classification:
   arxiv: [math.NT, math.AG]
-  msc2020: [11F46, 11F41, 11J81, 11F80, 14C30, 14F42]
+  msc2020: [11F41, 11J81, 11F80]
 sources:
 - title: "All-Prime Mumford–Tate and Grothendieck's Period Conjecture Hold for Siegel and Hilbert–Asai Motives; Kurokawa's Degree Equals 11 with Sharp L-Value Thresholds"
   authors: ["Dave Goel"]
@@ -24,7 +25,9 @@ sources:
   type: paper
   location: "https://doi.org/10.5281/zenodo.25165241"
   relationship: formalizes
-  note: "Theorems 1–5 in v1.23. The paper provides the geometric hypotheses, comparisons, orbit arguments and split volume bounds. The four implications below specify the formal coverage."
+  note: >-
+    Theorem 4(3) and Theorem 6.7(3) in v1.23. The signed comparison, endpoint
+    nonvanishing, volume bounds and orbit estimates are explicit inputs.
 - title: "On the de Rham cohomology of algebraic varieties"
   authors: ["Alexander Grothendieck"]
   id: "10.1007/BF02684807"
@@ -52,49 +55,9 @@ sources:
   type: paper
   location: "https://github.com/openai/math/blob/0a7d702ba75db81ba09de7600adeefcd637588c1/preprints/Monodromy-and-algebraic-relations-among-periods-December-11-2026/paper.pdf"
   relationship: other
-  note: "Theorem 7.3 underlies orbit in all_prime_periods. The signed-family bound in hilbert_critical_periods and the orbit tangent input in mixed_period_inequality require additional arguments in the paper."
-- title: "Universal abelian variety and Siegel modular forms"
-  authors: ["Shouhei Ma"]
-  id: "10.2140/ant.2021.15.2089"
-  type: paper
-  location: "https://doi.org/10.2140/ant.2021.15.2089"
-  relationship: other
-  note: "Theorem 1.1 and Proposition 7.3 enter the holomorphic comparison underlying hq_I, with the paper's Proposition 4.1."
-- title: "Symplectic Geometry"
-  authors: ["Carl Ludwig Siegel"]
-  id: "10.2307/2371774"
-  type: paper
-  location: "https://doi.org/10.2307/2371774"
-  relationship: other
-  note: "Section VIII underlies the volume normalization hI_N."
-- title: "Valeurs de fonctions L et périodes d'intégrales"
-  authors: ["Pierre Deligne"]
-  id: "10.1090/pspum/033.2/546622"
-  type: paper
-  location: "https://doi.org/10.1090/pspum/033.2/546622"
-  relationship: other
-  note: "Period determinants in hcPlusV, hcMinusV, hcPlusW and hcMinusW are specialized using Proposition 4.2 of the paper."
-- title: "The special values of the standard L-functions for GSp₂ₙ × GL₁"
-  authors: ["Shuji Horinaga","Ameya Pitale","Abhishek Saha","Ralf Schmidt"]
-  id: "10.1090/tran/8617"
-  type: paper
-  location: "https://doi.org/10.1090/tran/8617"
-  relationship: other
-  note: "Theorem 1.1 and Remark 1.2 for genus two underlie h_hpss and h_hpss_tw. The paper restores the omitted factors and supplies nonvanishing."
-- title: "Über Funktionalgleichungen automorpher L-Funktionen zur Siegelschen Modulgruppe"
-  authors: ["Siegfried Böcherer"]
-  id: "10.1515/crll.1985.362.146"
-  type: paper
-  location: "https://doi.org/10.1515/crll.1985.362.146"
-  relationship: other
-  note: "Untwisted functional equation used in h_bocherer. The paper computes the gamma ratio."
-- title: "Weighted low-lying zeros of L-functions attached to Siegel modular forms"
-  authors: ["Shifan Zhao"]
-  id: "10.2140/pjm.2025.335.183"
-  type: paper
-  location: "https://doi.org/10.2140/pjm.2025.335.183"
-  relationship: other
-  note: "Formula (2.12) for the gamma factors used in the paper's derivation of h_bocherer."
+  note: >-
+    Theorem 7.3 underlies the orbit argument. The bound for the entire Betti
+    family additionally uses the paper's Theorem 6.7(1).
 - title: "p-adic L-functions for GL₂"
   authors: ["Daniel Barrera Salazar","Chris Williams"]
   id: "10.4153/CJM-2017-062-0"
@@ -115,37 +78,30 @@ sources:
   type: paper
   location: "https://doi.org/10.2307/2374957"
   relationship: other
-  note: "Main theorem on signed period products used in the affine-basis clause of hilbert_critical_periods."
+  note: "Main theorem (1995) on signed period products used in the affine-basis clause of hilbert_critical_periods."
 - title: "The Grothendieck–André period conjecture for arbitrary 1-motives"
   authors: ["Christopher D. Long","Antoine-Auguste Le Blanc"]
   id: "hexagon:2612.01652v1"
   type: paper
   location: "https://hexagonmath.org/2612.01652"
   relationship: other
-  note: "Theorem A for the one-motive period field over the algebraic numbers, input base in mixed_period_inequality."
+  note: "Supporting library only. Theorem A for the one-motive period field over the algebraic numbers, input base in mixed_period_inequality."
 - title: "A relative Grothendieck–André period theorem for arbitrary mixed Nori motives"
   authors: ["Christopher D. Long","Antoine-Auguste Le Blanc"]
   id: "hexagon:2612.01663v1"
   type: paper
   location: "https://hexagonmath.org/2612.01663"
   relationship: other
-  note: "Theorem B and Section 6 underlie reduce in mixed_period_inequality, after interpreting the constant quotient in Corollary 7.3."
-- title: "Effective Zilber–Pink for mixed Shimura varieties"
-  authors: ["OpenAI"]
-  id: "openai/math@0a7d702ba75db81ba09de7600adeefcd637588c1, Family 383"
-  type: paper
-  location: "https://github.com/openai/math/blob/0a7d702ba75db81ba09de7600adeefcd637588c1/preprints/Effective-Zilber-Pink-for-mixed-Shimura-varieties-December-11-2026/paper.pdf"
-  relationship: background
-  note: "Theorem 7.6(ii) is an input to the two cited period statements on one-motives and mixed motives."
+  note: "Supporting library only. Theorem B and Section 6 underlie reduce in mixed_period_inequality, after interpreting the constant quotient in Corollary 7.3."
 status:
   completeness: partial
   scope: >-
-    Four implications in RegistryChallenge.lean are compared with proofs in
-    the pure Mathlib library via RegistrySolution.lean. The remaining 34
-    mapped results are supporting results. Only the four statement placeholders
-    in the independent Challenge are open. No open proofs occur in the library
-    or solution. All four results use explicit hypotheses for mathematical
-    inputs, including parts of the paper's arguments.
+    Only SiegelHilbert118.hilbert_critical_periods is compared. RegistryChallenge.lean
+    contains one intentional statement placeholder. RegistrySolution.lean imports
+    the proof from the Mathlib-based library. The other 37 mapped declarations
+    are supporting results. The all-prime, Siegel and mixed period results are
+    outside the comparison. The solution and library have no open proofs or
+    custom axioms.
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: [propext, Classical.choice, Quot.sound]
@@ -154,87 +110,55 @@ automation:
   - method: agent
     tool_setup: >-
       Google Gemini produced the initial Lean library under the author's direction.
-      OpenAI Codex adapted the Mathlib field proofs and wrote the four conditional
-      proofs and comparison package. Separate OpenAI Codex sessions audited the
-      statements against the paper independently of proof production.
+      OpenAI Codex adapted the Mathlib field proofs, wrote the conditional deduction
+      and prepared this comparison. Separate OpenAI Codex and Google Gemini sessions
+      audited the statement and the scope independently of proof production.
 fidelity:
   divergences: >-
-    The group comparison is in abstract subgroups with common Lie coordinates.
-    Geometric Kuga–Sato, Shimura-curve and PEL realizations, the identification
-    of motivic groups, and the analytic and geometric inputs to the period
-    and volume formulas are supplied by the paper. Single-quadric descent
-    and independence are hypotheses of the root clause. Full period-ring
-    intersections, multi-form spin independence and the infinite compositum
-    of Theorem 5(1) are outside this comparison. The one-motive application
-    uses the small weights of its Levi quotient and assumes the geometric
-    passage to the tangent space. The paper's separate TauCeti project is
-    excluded. PeriodFields.lean adapts its Mathlib field arguments.
+    The paper treats non-CM Hilbert newforms with rational coefficient field,
+    no conjugate twists and parallel even weight at least four in Theorem 6.7(3).
+    Lean works with a field C and subfield k. The parameter t represents 2 pi i,
+    equivalent to adjoining pi over the paper's algebraic numbers. A sign and
+    index specify a chosen value. The passage from characters to such data and
+    the construction of signed Betti and Shimura periods remain external.
+    Effectiveness and Wan degree are abstract predicates and functions constrained
+    by the given rules. The signed Betti lower bound, Yoshida factorization and
+    geometric and analytic comparisons are inputs in the clauses that use them.
+    The separate TauCeti development is outside this snapshot.
 review:
   status: agent-reviewed
   reviewers:
   - OpenAI Codex
+  - Google Gemini
   notes: >-
-    An independent OpenAI Codex session compared all four statements and
-    their definitions with the published paper, including the scope of
-    the input bounds, the comparison primes and the one-motive restriction.
+    Separate sessions compared the theorem and input definitions to the
+    published paper and checked the distinction between the full-family
+    lower bound and the two independence conclusions.
 alignment:
   namespace: SiegelHilbert118
   statements:
   - source: >-
-      Theorems 1 and 4 in common coordinates over a characteristic-zero field, for
-      r positive and each matrix factor sp4 or sl2. Assume a commutator presentation
-      with simple centerless bracket, faithful coordinates on a comparison class,
-      a normal Hodge subspace with a vector nonzero on all projections, Tate
-      projection, bracket closure, full individual monodromy projections, pairwise
-      separation and a dyadic orbit lower bound. Dimensions at every prime are
-      1 + 10r or 1 + 3r. Subgroups agree at primes in S, which is restricted to 2
-      for the general rational Asai application. Transcendence degree is at least
-      that dimension, with equality given the two upper bounds, including 11 and 7
-      for one symplectic and two traceless factors respectively.
-    lean: SiegelHilbert118.all_prime_periods
-    module: RegistryChallenge
-    status: proved
-  - source: >-
-      Theorems 2(1) and 3(2–3). For even weight κ at least four, w = 2κ − 3,
-      assume SiegelStdLInput and WanBoundsModel, including Petersson normalization,
-      symplectic and determinant formulas, nonzero critical ratios, scalar invariance,
-      extended membership and the two monomial degree bounds. At even 2 ≤ m ≤ κ − 2,
-      the positive value and one arbitrary even primitive twist are proportional to
-      t^(3m−w)q and effective exactly for 3m > w, of degree 2κ − 2 + 3m.
-      At κ = 20 the six even indices through 12 fail, while 14, 16 and 18 give
-      80, 86 and 92. The untwisted value at 1−m, the two norms and both standard
-      periods are extended but ineffective. The quadric has degree 4κ − 5.
-      For independent t and q and algebraic descent to k(t,q) inside a proposed
-      fraction field, no nonzero base-field multiple of t^b q for integral b has
-      a root there of order at least two.
-    lean: SiegelHilbert118.siegel_critical_periods
-    module: RegistryChallenge
-    status: proved
-  - source: >-
-      Theorem 4(3) and Theorem 6.7. Given SignedShimuraInput, including the fixed
-      sign change, nonzero endpoint, critical ratios and volume estimates for d ≥ 2
-      and even κ ≥ 4, the exponent is d(m−κ+1) for nonzero 1 ≤ m ≤ κ−1 values.
-      Nonzero lower critical values are ineffective and the top degree is 1+d(κ−1).
-      Under Yoshida factorization with nonzero factors and the full Betti-family
-      orbit lower bound d+2, t and all signed periods have transcendence degree d+2.
-      Every affine basis over the two-element field gives independence with t for
-      the corresponding periods or nonzero values, allowing a separate critical
-      index for each signature.
+      Theorem 4(3) and Theorem 6.7(3). Take d ≥ 2, even κ ≥ 4, a field C with
+      subfield k, nonzero t and nonzero Betti coordinates alpha indexed by binary
+      signatures. Proportionality means a nonzero quotient in k of two nonzero
+      elements. For one fixed shift delta, alpha(delta + ε) is proportional to
+      t^(d(κ−1)) times the signed period shimuraU(ε). Each nonzero critical
+      L_hilb(ε,m), 1 ≤ m ≤ κ−1, is proportional to t^(dm) times shimuraU(ε).
+      All top values are nonzero. Effectiveness is finite Wan degree, both
+      invariant under proportionality. The degree of each alpha is at most
+      1+d(κ−1). Degree at most n for t^b times alpha, b integral, implies
+      b ≥ 0 and b+d(κ−1) ≤ n−1. Then each nonzero critical value is proportional
+      to t^(d(m−κ+1)) times the shifted alpha. Such values below the top are
+      ineffective, and top values are effective of degree 1+d(κ−1).
+      Suppose further that signed periods are proportional to products
+      selecting one of two nonzero factors per coordinate according to each bit,
+      and the field over k of t and all alpha has transcendence degree at least d+2.
+      The field of t and all signed periods has transcendence degree d+2.
+      For every d+1 signatures whose differences from the first form a basis
+      over the two-element field, t and the selected periods are algebraically
+      independent over k. Separately, t and any one nonzero critical value per
+      selected signature are algebraically independent over k, with independently
+      chosen critical indices.
     lean: SiegelHilbert118.hilbert_critical_periods
-    module: RegistryChallenge
-    status: proved
-  - source: >-
-      Theorem 5(2) and Corollary 7.3 for a one-motive base. Assume surjection of
-      the joint Levi image onto the automorphic part, joint operator stability,
-      δ³ = δ on the base, the vertical ideal property and generation by high weights.
-      Given a faithful matrix action, a right inverse at the period point, orbit
-      tangent inclusion and the smooth fiber bound, derive separation and at least
-      s tangent directions. Given algebraic generation over B by s coordinates,
-      the one-motive transcendence degree formula, torsor and fiber bounds for the joint field
-      and constant quotient C, and relative reduction, these coordinates form a
-      transcendence basis over B. The transcendence degrees of F and C over K are
-      b+s and c. The transcendence degree of F over C is b+s−c. The varying
-      period field L has transcendence degree at least m over the rationals.
-    lean: SiegelHilbert118.mixed_period_inequality
     module: RegistryChallenge
     status: proved
