@@ -2,6 +2,10 @@
 
 Author: Dave Goel
 
+- **Zenodo (durable all-versions Concept DOI):** <https://doi.org/10.5281/zenodo.25165241> (`v1.23` record: `10.5281/zenodo.25165242`)
+- **Hexagon:** `hexagon:2612.01795` (<https://hexagonmath.org/2612.01795>)
+- **Lean 4 snapshot referenced in Page-1 Footnote 1:** <https://github.com/david44hello/paper_siegel-hilbert-periods/tree/v1.10>
+
 ## Paper (`v1.23`)
 
 - **Standalone paper (`v1.23`, 40 pages, 3 figures, 1 summary table, dated December 13, 2026):**
