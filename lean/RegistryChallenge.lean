@@ -1,118 +1,204 @@
 /- Copyright (C) Dave Goel 2026--now. Licensed under the Apache License 2.0; see LICENSE. -/
 module
-public import SiegelHilbert118.Defs.Basic
-public import SiegelHilbert118.Defs.Hypotheses
 public import Mathlib.Algebra.Field.ZMod
+public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+public import Mathlib.LinearAlgebra.Matrix.Trace
+public import Mathlib.LinearAlgebra.Dimension.Constructions
+public import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
+public import Mathlib.RingTheory.AlgebraicIndependent.TranscendenceBasis
+public import Mathlib.RingTheory.MvPolynomial.Basic
 
-/-! # Comparison Challenge for *Siegel $\mathrm{GSp}_4$ and Hilbert Automorphic Motives*
-
-Statement-only Comparator challenge containing ten genuinely substantive, non-tautological
-declarations:
-1. `sp4_finrank` (pure Mathlib: $\dim_K \mathfrak{sp}_4 = 10$ and $\dim_K \mathfrak{gsp}_4 = 11$);
-2. `centralizer_double_transposition_d8` (pure Mathlib: $C_{S_4}((01)(23)) \simeq D_8$ and index-$2$ block stabilizer);
-3. `sym3_phi_embedding_rigidity` (pure Mathlib: $\Phi = \operatorname{Sym}^3 \otimes \det^{-1}$ embedding & rigidity);
-4. `prop_4_2_complementary_minor` (pure Mathlib: exact complementary-minor identity $\det(a,A_2)\det(c,D_2) - \det(a,B_2)\det(c,C_2) = \mu q$);
-5. `darboux_monomials_algebraicIndependent` (pure Mathlib: Darboux specialization & `AlgebraicIndependent` of $3r+1$ monomials);
-6. `quadric_irreducible_and_no_hth_root` (pure Mathlib: quadric irreducibility, substitution injectivity & UFD no-$h$-th-root);
-7. `thm_3_std_L_effectiveness` (full degree-$5$ standard $L$-value effectiveness threshold & Kurokawa $\Upsilon_{20}$ degrees `80, 86, 92` from split Lemma 5.1/5.2 bounds);
-8. `spin4_to_so4_exact_kernel_and_dim` (pure Mathlib: $\mathrm{Spin}_4 \to \mathrm{SO}_4$ exact kernel, $\dim \mathfrak{so}_4 = 6$, parity sign & Asai subset-sum extrema);
-9. `affine_basis_matrix_det_odd` (pure Mathlib: $\mathbb{F}_2$-affine basis odd-determinant & finite-index lattice theorem);
-10. `thm_4_hilbert_L_effectiveness` (Hilbert critical $L$-value effectiveness threshold & all-degree Asai MT dimension from split Lemma 5.1/5.2 bounds). -/
+/-!
+# Siegel and Hilbert–Asai periods
+Four conditional results from Theorems 1–5. The connected subgroup, period comparison,
+volume bounds and generic fiber hypotheses are explicit. The automorphic realizations,
+the geometric orbit and weight theorems, and identification of actual motivic groups
+are outside this comparison. The remaining library lemmas support these deductions.
+-/
 
 @[expose] public section
 noncomputable section
-
 namespace SiegelHilbert118
-
 open Matrix Finset
 
-theorem sp4_finrank
-    (K : Type*) [Field K] (hchar : (2 : K) ≠ 0) :
-    Module.finrank K (sp4LieSubmodule K) = 10 ∧
-    Module.finrank K (gsp4LieSubmodule K) = 11 := by
+def symplecticJ (R : Type*) [Ring R] : Matrix (Fin 4) (Fin 4) R :=
+  !![ 0,  0, 1, 0;
+      0,  0, 0, 1;
+     -1,  0, 0, 0;
+      0, -1, 0, 0]
+
+def IsGSp4 {R : Type*} [CommRing R] (M : Matrix (Fin 4) (Fin 4) R) (μ : R) : Prop :=
+  M.transpose * symplecticJ R * M = μ • symplecticJ R
+
+-- Preserve the library's first Fin 4 numeral so Lean shares the same proof
+-- of the nonzero modulus in the matrix indices below.
+def doubleTransposition : Equiv.Perm (Fin 4) :=
+  Equiv.swap (0 : Fin 4) 1 * Equiv.swap 2 3
+
+def peterssonQuadric {R : Type*} [CommRing R] (P : Matrix (Fin 4) (Fin 4) R) : R :=
+  P 0 0 * P 2 0 + P 1 0 * P 3 0
+
+def blockA {R : Type*} (P : Matrix (Fin 4) (Fin 4) R) : Matrix (Fin 2) (Fin 2) R :=
+  !![P 0 0, P 0 1; P 1 0, P 1 1]
+
+def blockC {R : Type*} (P : Matrix (Fin 4) (Fin 4) R) : Matrix (Fin 2) (Fin 2) R :=
+  !![P 2 0, P 2 1; P 3 0, P 3 1]
+
+def IsCriticalStdPos (κ : ℕ) (m : ℤ) : Prop :=
+  Even m ∧ 2 ≤ m ∧ m ≤ (κ : ℤ) - 2
+
+def wanDegreeStd (κ m : ℕ) : ℕ := 2 * κ - 2 + 3 * m
+
+def AlgProportional {C : Type*} [Field C] (k : Subfield C) (u v : C) : Prop :=
+  u ≠ 0 ∧ v ≠ 0 ∧ u / v ∈ k
+
+-- The source definitions precede the field instance. Use their ring instances
+-- here, then restore the field instance for the four statements.
+section
+attribute [-instance] ZMod.instField
+
+def IsF2AffineBasis {d : ℕ} (ε : Fin (d + 1) → (Fin d → ZMod 2)) : Prop :=
+  LinearIndependent (ZMod 2) (fun j : Fin d => ε j.succ - ε 0)
+
+structure SiegelStdLInput (C : Type*) [Field C] (k : Subfield C) where
+  κ : ℕ
+  hκ_ge : 4 ≤ κ
+  hκ_even : Even κ
+  t : C
+  ht_ne : t ≠ 0
+  P : Matrix (Fin 4) (Fin 4) C
+  hP_symp : IsGSp4 P (t ^ (2 * κ - 3))
+  hP_symp_right : P * symplecticJ C * P.transpose = (t ^ (2 * κ - 3)) • symplecticJ C
+  I_norm : C
+  N_norm : C
+  cPlusV : C
+  cMinusV : C
+  cPlusW : C
+  cMinusW : C
+  L_std : ℤ → C
+  L_std_tw : ℕ → C
+  hq_I : AlgProportional k (peterssonQuadric P) (t ^ (2 * (2 * κ - 3)) * I_norm)
+  hI_N : AlgProportional k I_norm (t ^ 3 * N_norm)
+  hcPlusV : AlgProportional k cPlusV ((t ^ (2 * (2 * κ - 3)))⁻¹ * (blockC P).det)
+  hcMinusV : AlgProportional k cMinusV ((t ^ (2 * (2 * κ - 3)))⁻¹ * (blockA P).det)
+  hcPlusW :
+    AlgProportional k cPlusW
+      ((t ^ (2 * (2 * κ - 3)))⁻¹ *
+        ((P 0 0 * P 1 1 - P 1 0 * P 0 1) * (P 2 0 * P 3 3 - P 3 0 * P 2 3) -
+         (P 0 0 * P 1 3 - P 1 0 * P 0 3) * (P 2 0 * P 3 1 - P 3 0 * P 2 1)))
+  hcMinusW : AlgProportional k cMinusW cPlusW
+  h_hpss : ∀ m : ℕ, IsCriticalStdPos κ (m : ℤ) →
+    AlgProportional k (L_std (m : ℤ)) (t ^ (2 * κ + 3 * m) * N_norm)
+  h_hpss_tw : ∀ m : ℕ, IsCriticalStdPos κ (m : ℤ) →
+    AlgProportional k (L_std_tw m) (t ^ (2 * κ + 3 * m) * N_norm)
+  h_bocherer : ∀ m : ℕ, IsCriticalStdPos κ (m : ℤ) →
+    AlgProportional k (L_std (1 - (m : ℤ))) (t ^ ((2 : ℤ) - 5 * (m : ℤ)) * L_std (m : ℤ))
+
+structure WanBoundsModel (C : Type*) [Field C] (k : Subfield C) (t q : C) (w : ℕ) where
+  ht_ne : t ≠ 0
+  hq_ne : q ≠ 0
+  isEffective : C → Prop
+  isExtended : C → Prop
+  wanDeg : C → WithTop ℕ
+  eff_iff_lt_top : ∀ z : C, isEffective z ↔ wanDeg z < ⊤
+  eff_of_prop : ∀ {u v : C}, AlgProportional k u v → (isEffective u ↔ isEffective v)
+  ext_of_prop : ∀ {u v : C}, AlgProportional k u v → (isExtended u ↔ isExtended v)
+  deg_of_prop : ∀ {u v : C}, AlgProportional k u v → wanDeg u = wanDeg v
+  monomial_ext : ∀ b : ℤ, isExtended (t ^ b * q)
+  upper_realization : ∀ b : ℕ,
+    wanDeg (t ^ (b : ℤ) * q) ≤ ((1 + b + 2 * w : ℕ) : WithTop ℕ)
+  lower_translation : ∀ (b : ℤ) (m : ℕ),
+    wanDeg (t ^ b * q) ≤ (m : WithTop ℕ) → 0 ≤ b ∧ b + (2 * w : ℤ) ≤ (m : ℤ) - 1
+
+structure SignedShimuraInput (d : ℕ) (C : Type*) [Field C] (k : Subfield C) where
+  hd : 2 ≤ d
+  κ : ℕ
+  hκ_ge : 4 ≤ κ
+  hκ_even : Even κ
+  t : C
+  ht_ne : t ≠ 0
+  alpha : (Fin d → ZMod 2) → C
+  h_alpha_ne : ∀ η, alpha η ≠ 0
+  shimuraU : (Fin d → ZMod 2) → C
+  delta : Fin d → ZMod 2
+  h_bsw_bridge : ∀ ε : Fin d → ZMod 2,
+    AlgProportional k (alpha (delta + ε)) (t ^ (d * (κ - 1)) * shimuraU ε)
+  L_hilb : (Fin d → ZMod 2) → ℕ → C
+  h_top_ne_zero : ∀ ε : Fin d → ZMod 2, L_hilb ε (κ - 1) ≠ 0
+  h_shimura_L : ∀ (ε : Fin d → ZMod 2) (m : ℕ),
+    1 ≤ m → m ≤ κ - 1 → L_hilb ε m ≠ 0 →
+    AlgProportional k (L_hilb ε m) (t ^ (d * m) * shimuraU ε)
+  isEffective : C → Prop
+  wanDeg : C → WithTop ℕ
+  eff_iff_lt_top : ∀ z : C, isEffective z ↔ wanDeg z < ⊤
+  eff_of_prop : ∀ {u v : C}, AlgProportional k u v → (isEffective u ↔ isEffective v)
+  deg_of_prop : ∀ {u v : C}, AlgProportional k u v → wanDeg u = wanDeg v
+  alpha_upper : ∀ η : Fin d → ZMod 2,
+    wanDeg (alpha η) ≤ ((1 + d * (κ - 1) : ℕ) : WithTop ℕ)
+  alpha_lower : ∀ (η : Fin d → ZMod 2) (b : ℤ) (m : ℕ),
+    wanDeg (t ^ b * alpha η) ≤ (m : WithTop ℕ) →
+    0 ≤ b ∧ b + ((d * (κ - 1) : ℕ) : ℤ) ≤ (m : ℤ) - 1
+
+end
+
+/-- Theorems 1 and 4, in common Lie coordinates. Lie data are faithful on
+the comparison class at primes in S (only 2 for the general rational Asai case). Monodromy has full simple projections with no pairwise graph and a Tate
+direction. The normal Hodge algebra has nonzero projections. A dyadic period lower
+bound suffices for the lower inequality. Exact period degrees also need torsor and
+ambient upper bounds, as in the matching-packet, eligible Shimura and quadratic cases. -/
+theorem all_prime_periods
+    {K V G E : Type} [Field K] [CharZero K] [AddCommGroup V] [Module K V]
+    [FiniteDimensional K V] [Group G] [Field E] [Algebra K E]
+    {r n : ℕ} (hr : 0 < r)
+    (br : V →ₗ[K] V →ₗ[K] V)
+    (shape : (n = 10 ∧ ∃ e : V →ₗ[K] Matrix (Fin 4) (Fin 4) K, Function.Injective e ∧
+        (∀ x y, e (br x y) = e x * e y - e y * e x) ∧
+        ∀ X, X ∈ LinearMap.range e ↔ X.transpose * symplecticJ K + symplecticJ K * X = 0) ∨
+      (n = 3 ∧ ∃ e : V →ₗ[K] Matrix (Fin 2) (Fin 2) K, Function.Injective e ∧
+        (∀ x y, e (br x y) = e x * e y - e y * e x) ∧
+        ∀ X, X ∈ LinearMap.range e ↔ Matrix.trace X = 0))
+    (centerless : ∀ v ≠ 0, ∃ w, br w v ≠ 0)
+    (simple : ∀ U : Submodule K V, (∀ v ∈ U, ∀ w, br w v ∈ U) → U = ⊥ ∨ U = ⊤)
+    (S : Set ℕ) (connected : Set (Subgroup G)) (mt : Subgroup G) (mono : ℕ → Subgroup G)
+    (coord : Subgroup G → Submodule K (K × (Fin r → V)))
+    (faithful : Set.InjOn coord connected)
+    (hmt : mt ∈ connected) (hmono : ∀ p, Nat.Prime p → p ∈ S → mono p ∈ connected)
+    (hodge : ∃ x ∈ coord mt, x.1 ≠ 0 ∧ ∀ i, x.2 i ≠ 0)
+    (normal : ∀ x ∈ coord mt, ∀ y : Fin r → V, (0, fun i => br (y i) (x.2 i)) ∈ coord mt)
+    (tate : ∀ p, Nat.Prime p → ∃ x ∈ coord (mono p), x.1 ≠ 0)
+    (proj : ∀ p, Nat.Prime p → ∀ i v, ∃ x ∈ coord (mono p), x.2 i = v)
+    (separate : ∀ p, Nat.Prime p → ∀ i j, i ≠ j →
+      ∃ x ∈ coord (mono p), x.2 i ≠ 0 ∧ x.2 j = 0)
+    (closed : ∀ p, Nat.Prime p → ∀ x ∈ coord (mono p), ∀ y ∈ coord (mono p),
+      (0, fun i => br (y.2 i) (x.2 i)) ∈ coord (mono p))
+    (orbit : (Module.finrank K (coord (mono 2)) : Cardinal) ≤ Algebra.trdeg K E) :
+    (∀ p, Nat.Prime p → (p ∈ S → mono p = mt) ∧ Module.finrank K (coord (mono p)) = 1 + n * r) ∧
+    coord mt = ⊤ ∧ Module.finrank K (coord mt) = 1 + n * r ∧
+    ((1 + n * r : ℕ) : Cardinal) ≤ Algebra.trdeg K E ∧
+    (∀ D : ℕ, Algebra.trdeg K E ≤ D → D ≤ Module.finrank K (K × (Fin r → V)) →
+      Algebra.trdeg K E = ↑D ∧ D = 1 + n * r ∧
+      (n = 10 → r = 1 → Algebra.trdeg K E = 11) ∧
+      (n = 3 → r = 2 → Algebra.trdeg K E = 7)) := by
   sorry
 
-theorem centralizer_double_transposition_d8 :
-    doubleTransposition ^ 2 = 1 ∧
-    (∀ x : Fin 4, doubleTransposition x ≠ x) ∧
-    Nat.card centralizerDoubleTransp = 8 ∧
-    Nonempty (centralizerDoubleTransp ≃* DihedralGroup 4) ∧
-    (∀ σ ∈ centralizerDoubleTransp, PreservesTwoBlockPartition σ) ∧
-    (∀ Γ : Subgroup (Equiv.Perm (Fin 4)),
-      Γ ≤ centralizerDoubleTransp →
-      (∀ x y : Fin 4, ∃ g ∈ Γ, g x = y) →
-      ∃ H : Subgroup Γ, H.index = 2 ∧ ∀ g ∈ H, block01.image (g : Equiv.Perm (Fin 4)) = block01) := by
-  sorry
-
-theorem sym3_phi_embedding_rigidity
-    (K : Type*) [Field K] (h2 : (2 : K) ≠ 0) (h3 : (3 : K) ≠ 0) :
-    sym3Phi (1 : Matrix (Fin 2) (Fin 2) K) = 1 ∧
-    (∀ A B : Matrix (Fin 2) (Fin 2) K, A.det ≠ 0 → B.det ≠ 0 →
-      sym3Phi (A * B) = sym3Phi A * sym3Phi B) ∧
-    (∀ A : Matrix (Fin 2) (Fin 2) K, A.det ≠ 0 →
-      (sym3Phi A).transpose * sym3J K * sym3Phi A = A.det • sym3J K) ∧
-    (∀ A : Matrix (Fin 2) (Fin 2) K, A.det ≠ 0 → sym3Phi A = 1 → A = 1) ∧
-    (∀ wt : SiegelWeight,
-      (wt.k₂ - 2) - 0 = (wt.k₁ - 1) - (wt.k₂ - 2) → wt.k₁ = 2 * wt.k₂ - 3) ∧
-    (∀ κ : ℕ, 4 ≤ κ → κ ≠ 2 * κ - 3) := by
-  sorry
-
-theorem prop_4_2_complementary_minor
-    {R : Type*} [CommRing R] (μ : R) (P : Matrix (Fin 4) (Fin 4) R)
-    (hP : P * symplecticJ R * P.transpose = μ • symplecticJ R) :
-    (P 0 0 * P 1 1 - P 1 0 * P 0 1) * (P 2 0 * P 3 3 - P 3 0 * P 2 3) -
-    (P 0 0 * P 1 3 - P 1 0 * P 0 3) * (P 2 0 * P 3 1 - P 3 0 * P 2 1) =
-    μ * peterssonQuadric P := by
-  sorry
-
-theorem darboux_monomials_algebraicIndependent
-    (K : Type*) [Field K] (r : ℕ) :
-    (∀ (s x y z h : K) (w : ℕ), x ≠ 0 → y ≠ 0 →
-      IsGSp4 (darbouxSpecMatrix s x y z h w) (s ^ w) ∧
-      (darbouxSpecMatrix s x y z h w).det = s ^ (2 * w) ∧
-      (s ≠ 0 → (darbouxSpecMatrix s x y z h w).det ≠ 0) ∧
-      (blockA (darbouxSpecMatrix s x y z h w)).det = x * y ∧
-      (blockC (darbouxSpecMatrix s x y z h w)).det = z * h ∧
-      peterssonQuadric (darbouxSpecMatrix s x y z h w) = x * z) ∧
-    AlgebraicIndependent K
-      (fun idx : Option (Fin r × Fin 3) =>
-        match idx with
-        | none => (MvPolynomial.X (none : Option (Fin r × Fin 4)) :
-            MvPolynomial (Option (Fin r × Fin 4)) K)
-        | some (i, 0) =>
-            MvPolynomial.X (some (i, 0)) * MvPolynomial.X (some (i, 1))
-        | some (i, 1) =>
-            MvPolynomial.X (some (i, 2)) * MvPolynomial.X (some (i, 3))
-        | some (i, 2) =>
-            MvPolynomial.X (some (i, 0)) * MvPolynomial.X (some (i, 2))) := by
-  sorry
-
-theorem quadric_irreducible_and_no_hth_root
-    (K : Type*) [Field K] :
-    Irreducible (MvPolynomial.X (0 : Fin 4) * MvPolynomial.X 2 +
-                 MvPolynomial.X 1 * MvPolynomial.X 3 : MvPolynomial (Fin 4) K) ∧
-    Function.Injective
-      (MvPolynomial.aeval (R := K)
-        (fun i : Fin 2 =>
-          match i with
-          | 0 => (MvPolynomial.X (0 : Fin 5) : MvPolynomial (Fin 5) K)
-          | 1 => MvPolynomial.X 1 * MvPolynomial.X 3 + MvPolynomial.X 2 * MvPolynomial.X 4)) ∧
-    (∀ (h : ℕ), 2 ≤ h →
-      ∀ (lam : K), lam ≠ 0 →
-      ∀ (b : ℤ) (P Q : MvPolynomial (Fin 2) K), Q ≠ 0 →
-        let tPoly : MvPolynomial (Fin 2) K := MvPolynomial.X 0
-        let qPoly : MvPolynomial (Fin 2) K := MvPolynomial.X 1
-        ¬ (if 0 ≤ b then
-            P ^ h = MvPolynomial.C lam * tPoly ^ b.toNat * qPoly * Q ^ h
-           else
-            P ^ h * tPoly ^ (-b).toNat = MvPolynomial.C lam * qPoly * Q ^ h)) := by
-  sorry
-
-theorem thm_3_std_L_effectiveness
+/-- Theorems 2 and 3, given the comparison and analytic formulas, volume bounds and
+translation test. The last clause excludes roots in any proposed period fraction field
+given independence of the Tate and quadric coordinates and algebraic descent there.
+Only positive values carry the arbitrary even twist. Weight 20 gives the Kurokawa list. -/
+theorem siegel_critical_periods
     {C : Type*} [Field C] {k : Subfield C}
     (inp : SiegelStdLInput C k)
     (W : WanBoundsModel C k inp.t (peterssonQuadric inp.P) (2 * inp.κ - 3)) :
     let w : ℕ := 2 * inp.κ - 3
+    (AlgProportional k inp.cPlusW (inp.t ^ (-(w : ℤ)) * peterssonQuadric inp.P) ∧
+    AlgProportional k inp.cMinusW (inp.t ^ (-(w : ℤ)) * peterssonQuadric inp.P) ∧
+    (∀ m : ℕ, IsCriticalStdPos inp.κ (m : ℤ) →
+      AlgProportional k (inp.L_std (m : ℤ)) (inp.t ^ (3 * (m : ℤ)) * inp.cPlusW) ∧
+      AlgProportional k (inp.L_std (m : ℤ)) (inp.t ^ (3 * (m : ℤ) - (w : ℤ)) * peterssonQuadric inp.P) ∧
+      AlgProportional k (inp.L_std_tw m) (inp.t ^ (3 * (m : ℤ) - (w : ℤ)) * peterssonQuadric inp.P) ∧
+      AlgProportional k (inp.L_std (1 - (m : ℤ))) (inp.t ^ (2 * (1 - (m : ℤ))) * inp.cMinusW) ∧
+      AlgProportional k (inp.L_std (1 - (m : ℤ)))
+        (inp.t ^ (2 * (1 - (m : ℤ)) - (w : ℤ)) * peterssonQuadric inp.P))) ∧
     (∀ m : ℕ, Even m → 3 * m ≠ w) ∧
     (∀ m : ℕ, IsCriticalStdPos inp.κ (m : ℤ) →
       W.isExtended (inp.L_std (m : ℤ)) ∧
@@ -137,55 +223,71 @@ theorem thm_3_std_L_effectiveness
       (∀ m ∈ ({2, 4, 6, 8, 10, 12} : Finset ℕ), ¬ W.isEffective (inp.L_std (m : ℤ))) ∧
       (W.isEffective (inp.L_std 14) ∧ W.wanDeg (inp.L_std 14) = (80 : WithTop ℕ)) ∧
       (W.isEffective (inp.L_std 16) ∧ W.wanDeg (inp.L_std 16) = (86 : WithTop ℕ)) ∧
-      (W.isEffective (inp.L_std 18) ∧ W.wanDeg (inp.L_std 18) = (92 : WithTop ℕ))) := by
+      (W.isEffective (inp.L_std 18) ∧ W.wanDeg (inp.L_std 18) = (92 : WithTop ℕ))) ∧
+    (∀ F : Subfield C, AlgebraicIndependent k (![inp.t, peterssonQuadric inp.P] : Fin 2 → C) →
+      let A := IntermediateField.adjoin k ({inp.t, peterssonQuadric inp.P} : Set C)
+      (∀ x ∈ F, IsAlgebraic A x → x ∈ A) →
+      ∀ (z : C) (b : ℤ), AlgProportional k z (inp.t ^ b * peterssonQuadric inp.P) →
+      ∀ h : ℕ, 2 ≤ h → ∀ x ∈ F, x ^ h ≠ z) := by
   sorry
 
-theorem spin4_to_so4_exact_kernel_and_dim
-    (K : Type*) [Field K] (hchar : (2 : K) ≠ 0)
-    {d : ℕ} (wt : HilbertWeight d) :
-    (∀ A₁ A₂ B₁ B₂ : Matrix (Fin 2) (Fin 2) K,
-      kronecker2x2 (A₁ * A₂) (B₁ * B₂) = kronecker2x2 A₁ B₁ * kronecker2x2 A₂ B₂) ∧
-    (∀ A B : Matrix (Fin 2) (Fin 2) K,
-      (kronecker2x2 A B).transpose * so4FormS K * kronecker2x2 A B = (A.det * B.det) • so4FormS K) ∧
-    (∀ A B : Matrix (Fin 2) (Fin 2) K, A.det = 1 → B.det = 1 →
-      (kronecker2x2 A B = 1 ↔ (A = 1 ∧ B = 1) ∨ (A = -1 ∧ B = -1))) ∧
-    Module.finrank K (so4LieSubmodule K) = 6 ∧
-    (∀ k₁ k₂ : ℕ, 2 ≤ k₁ → 2 ≤ k₂ → k₁ % 2 = k₂ % 2 →
-      ((-1 : ℤ) ^ 2) * ((-1 : ℤ) ^ (k₁ - 2)) * ((-1 : ℤ) ^ (k₂ - 2)) = 1) ∧
-    (∀ S : Finset (Fin d),
-      wt.asaiSubsetHT S ≤ wt.W_As ∧
-      (wt.asaiSubsetHT S = 0 ↔ S = ∅) ∧
-      (wt.asaiSubsetHT S = wt.W_As ↔ S = Finset.univ)) := by
-  sorry
-
-theorem affine_basis_matrix_det_odd
-    {d : ℕ} (ε : Fin (d + 1) → (Fin d → ZMod 2))
-    (hε : IsF2AffineBasis ε) :
-    (∀ δ : Fin d → ZMod 2, IsF2AffineBasis (fun j => δ + ε j)) ∧
-    ((affineExponentMatrix ε).det : ZMod 2) = 1 ∧
-    (affineExponentMatrix ε).det ≠ 0 ∧
-    (∀ v : Fin (d + 1) → ℤ,
-      ∃ coeffs : Fin (d + 1) → ℤ,
-        ∀ col : Fin (d + 1),
-          (affineExponentMatrix ε).det * v col =
-            ∑ row : Fin (d + 1), coeffs row * affineExponentMatrix ε row col) := by
-  sorry
-
-theorem thm_4_hilbert_L_effectiveness
-    {d : ℕ} {C : Type*} [Field C] {k : Subfield C}
-    (sh : SignedShimuraInput d C k)
-    (asai : HilbertAsaiInput d)
-    (hR_d : asai.R_hilb = d) :
+/-- Theorem 4(3) and Theorem 6.7. Given the signed comparison, endpoint nonvanishing
+and volume estimates, derive the sharp threshold. Given also the Yoshida factorization
+and the orbit lower bound for the entire Betti family, derive the signed field degree and independence for
+every affine basis of periods and to every corresponding choice of nonzero values. -/
+theorem hilbert_critical_periods
+    {d : ℕ} {C : Type} [Field C] {k : Subfield C} (sh : SignedShimuraInput d C k) :
     (∀ (ε : Fin d → ZMod 2) (m : ℕ), 1 ≤ m → m ≤ sh.κ - 1 → sh.L_hilb ε m ≠ 0 →
       AlgProportional k (sh.L_hilb ε m)
         (sh.t ^ ((d : ℤ) * ((m : ℤ) - (sh.κ : ℤ) + 1)) * sh.alpha (sh.delta + ε)) ∧
       (m ≤ sh.κ - 2 → ¬ sh.isEffective (sh.L_hilb ε m))) ∧
     (∀ ε : Fin d → ZMod 2,
-      sh.L_hilb ε (sh.κ - 1) ≠ 0 ∧
       sh.isEffective (sh.L_hilb ε (sh.κ - 1)) ∧
       sh.wanDeg (sh.L_hilb ε (sh.κ - 1)) = ((1 + d * (sh.κ - 1) : ℕ) : WithTop ℕ)) ∧
-    (∀ ℓ : ℕ, Nat.Prime ℓ → asai.monodromyDim ℓ = 1 + 3 * d) ∧
-    asai.mtDim = 1 + 3 * d := by
+    (∀ cPlus cMinus : Fin d → C, (∀ i, cPlus i ≠ 0) → (∀ i, cMinus i ≠ 0) →
+      (∀ ε, AlgProportional k (sh.shimuraU ε)
+        (∏ i : Fin d, if ε i = 1 then cPlus i else cMinus i)) →
+      ((d + 2 : ℕ) : Cardinal) ≤ Algebra.trdeg k
+        (IntermediateField.adjoin k (Set.range (Option.elim' sh.t sh.alpha))) →
+      Algebra.trdeg k (IntermediateField.adjoin k (Set.range (Option.elim' sh.t sh.shimuraU))) =
+        ↑(d + 2 : ℕ) ∧
+      ∀ ε : Fin (d + 1) → (Fin d → ZMod 2), IsF2AffineBasis ε →
+        AlgebraicIndependent k (Option.elim' sh.t (fun j => sh.shimuraU (ε j))) ∧
+        ∀ m : Fin (d + 1) → ℕ, (∀ j, 1 ≤ m j ∧ m j ≤ sh.κ - 1 ∧ sh.L_hilb (ε j) (m j) ≠ 0) →
+          AlgebraicIndependent k (Option.elim' sh.t (fun j => sh.L_hilb (ε j) (m j)))) := by
+  sorry
+
+/-- Theorem 5, Lemma 7.1 and Corollary 7.3. On the joint Levi image J the base
+adjoint operator has weights in {-1,0,1}. Higher weight vectors generate the
+automorphic part as an ideal. The orbit tangent inclusion, smooth generic fiber
+bound, algebraic generation, one-motive formula, torsor bounds and relative
+reduction are inputs. We deduce separation, finite-base independence, both
+tower equalities and the mixed bound. -/
+theorem mixed_period_inequality
+    {K F L H Y : Type} [Field K] [CharZero K] [Field F] [Algebra K F] [Field L] [CharZero L]
+    [Field H] [CharZero H] [AddCommGroup Y] [Module H Y] (B C : IntermediateField K F) {s b u c m N : ℕ}
+    (x : Fin s → F) (generate : Algebra.IsAlgebraic (Algebra.adjoin B (Set.range x)) F)
+    (J : Submodule H ((Fin s → H) × Y)) (surj : ∀ a, ∃ y, (a, y) ∈ J)
+    (D : Module.End H (Fin s → H)) (δ : Module.End H Y)
+    (joint : ∀ a y, (a, y) ∈ J → (D a, δ y) ∈ J) (small : ∀ y, δ (δ (δ y)) = δ y)
+    (ad : (Fin s → H) →ₗ[H] Module.End H (Fin s → H))
+    (ideal : ∀ a, (a, 0) ∈ J → ∀ v, (ad v a, 0) ∈ J)
+    (large : ∀ U : Submodule H (Fin s → H), (∀ a ∈ U, ∀ v, ad v a ∈ U) →
+      (∀ a (t : H), D a = t • a → t ^ 3 ≠ t → a ∈ U) → U = ⊤)
+    (ρ : (Fin s → H) →ₗ[H] Matrix (Fin N) (Fin N) H) (faithful : Function.Injective ρ)
+    (P Q : Matrix (Fin N) (Fin N) H) (inv : P * Q = 1)
+    (W : Submodule H (Matrix (Fin N) (Fin N) H))
+    (orbit : ∀ a, (a, 0) ∈ J → ρ a * P ∈ W)
+    (smooth : (Module.finrank H W : Cardinal) ≤ Algebra.trdeg B F)
+    (base : Algebra.trdeg K B = ↑b)
+    (torsor : Algebra.trdeg K F ≤ ↑u) (fiber : u ≤ b + s)
+    (quotient : c ≤ u) (upper : Algebra.trdeg K C ≤ ↑c)
+    (relative : Algebra.trdeg C F ≤ ↑(u - c))
+    (reduce : Algebra.trdeg K C = ↑c → (m : Cardinal) ≤ Algebra.trdeg ℚ L) :
+    (∀ a, (a, 0) ∈ J) ∧ (s ≤ Module.finrank H W) ∧
+    IsTranscendenceBasis B x ∧ Algebra.trdeg B F = ↑s ∧ Algebra.trdeg K F = ↑u ∧ u = b + s ∧
+    Algebra.trdeg K C = ↑c ∧ Algebra.trdeg C F = ↑(u - c) ∧
+    (m : Cardinal) ≤ Algebra.trdeg ℚ L := by
   sorry
 
 end SiegelHilbert118

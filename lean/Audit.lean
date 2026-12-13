@@ -1,6 +1,6 @@
 /- Copyright (C) Dave Goel 2026--now. Licensed under the Apache License 2.0; see LICENSE. -/
 module
-import SiegelHilbert118.Paper.Statements
+import SiegelHilbert118
 
 #print axioms SiegelHilbert118.prop_2_1_snc_suspension
 #print axioms SiegelHilbert118.prop_2_2_interior_cohomology
@@ -36,3 +36,7 @@ import SiegelHilbert118.Paper.Statements
 #print axioms SiegelHilbert118.lie_type_and_adjoint_weight_separation
 #print axioms SiegelHilbert118.thm_5_grand_disjointness_and_nori
 #print axioms SiegelHilbert118.nonvacuity_all_hypotheses
+#print axioms SiegelHilbert118.all_prime_periods
+#print axioms SiegelHilbert118.siegel_critical_periods
+#print axioms SiegelHilbert118.hilbert_critical_periods
+#print axioms SiegelHilbert118.mixed_period_inequality

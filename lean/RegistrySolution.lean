@@ -1,7 +1,9 @@
 /- Copyright (C) Dave Goel 2026--now. Licensed under the Apache License 2.0; see LICENSE. -/
 module
-import SiegelHilbert118.Paper.Statements
+import SiegelHilbert118
 
-/-! # Comparison Solution for *Siegel $\mathrm{GSp}_4$ and Hilbert Automorphic Motives*
+/-! # Siegel and Hilbert–Asai periods
 
-Provides the proved declarations matching `RegistryChallenge.lean`. -/
+The four theorems are proved in the imported library. Their assumptions are
+specified independently in the Mathlib-only comparison file.
+-/

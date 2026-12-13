@@ -1,10 +1,11 @@
 /- Copyright (C) Dave Goel 2026--now. Licensed under the Apache License 2.0; see LICENSE. -/
 module
-public import SiegelHilbert118TauCeti.Defs.Basic
+public import SiegelHilbert118.Defs.Basic
+public import Mathlib.Algebra.Field.ZMod
+import Mathlib.Tactic
 public import Mathlib.RingTheory.AlgebraicIndependent.TranscendenceBasis
 public import Mathlib.FieldTheory.IntermediateField.Basic
 public import Mathlib.RingTheory.Localization.FractionRing
-import Mathlib.Algebra.Field.ZMod
 import Mathlib.Algebra.MvPolynomial.Equiv
 import Mathlib.Algebra.Polynomial.Degree.Defs
 import Mathlib.Algebra.Polynomial.Reverse
@@ -14,27 +15,18 @@ import Mathlib.RingTheory.Algebraic.Basic
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 import Mathlib.Order.Prod.Lex.Basic
 
-/-! # Lane B Proofs (Part 2): Algebraic Independence, No-$h$-th-Root Theorem, Weighted Polynomial Degree, Yoshida $\mathbb{F}_2$-Affine Basis Transfer, and Transcendence-Basis Tower Law
+/-!
+# Period fields and affine signatures
 
-Proves the five declarations assigned to `TauCetiFieldTrdeg.lean`:
-- `tauceti_alg_indep_scaling_and_tate_shift_proved` (P2.11: algebraic independence preserved
-  under nonzero base-field scaling and integer powers of `t`);
-- `tauceti_fraction_field_no_hth_root_proved` (P2.12: no $h$-th root in
-  `FractionRing (MvPolynomial (Fin 2) K)` and transfer to `IntermediateField.adjoin K {t, q}`
-  given `AlgebraicIndependent K ![t, q]`);
-- `tauceti_general_polynomial_wan_degree_proved` (P2.13: unconditional multiplicativity of
-  `weightedPolyDeg` and exact Wan degree equality given split upper/lower bounds);
-- `tauceti_yoshida_affine_basis_field_indep_proved` (P2.14: Yoshida signed product membership
-  in `IntermediateField.adjoin K (Set.range gen)`, odd-determinant power relation for every
-  $\mathbb{F}_2$-affine basis, and independence transfer given `AlgebraicIndependent K gen`,
-  nonvacuous for `d > 0`);
-- `tauceti_intermediate_field_tower_law_proved` (P2.16: `IntermediateField` transcendence-basis
-  tower law `a + b = c` for three finite transcendence bases plus numerical dimension squeeze). -/
+Adapted from the field proofs accompanying the paper, with Mathlib dependencies only.
+The Tate shift clears negative powers. The root obstruction uses the order at the
+quadric variable. Odd determinant gives algebraicity over every affine basis.
+-/
 
 @[expose] public section
 noncomputable section
 
-namespace SiegelHilbert118TauCeti
+namespace SiegelHilbert118.PeriodFields
 
 open Matrix Finset
 open scoped Pointwise Cardinal
@@ -57,11 +49,11 @@ private lemma prod_zpow_eq {C : Type*} [Field C]
   | @insert x s hx ih =>
     rw [Finset.prod_insert hx, Finset.prod_insert hx, mul_zpow, ih]
 
-/-! ### P2.11: Field-Level Algebraic Independence under Scaling and Tate-Power Shifts -/
+/-! ### Field-Level Algebraic Independence under Scaling and Tate-Power Shifts -/
 
-/-- Proof of Theorem P2.11 (algebraic independence preserved under nonzero base-field scaling
+/-- Proof (algebraic independence preserved under nonzero base-field scaling
 and arbitrary integer Tate-power shifts). -/
-theorem tauceti_alg_indep_scaling_and_tate_shift_proved
+theorem tateShift
     {K C ι : Type*} [Field K] [Field C] [Algebra K C]
     (t : C) (y : ι → C)
     (hind : AlgebraicIndependent K (Option.elim' t y))
@@ -298,7 +290,7 @@ theorem tauceti_alg_indep_scaling_and_tate_shift_proved
     exact (mul_eq_zero.mp hmul).resolve_right hprod_nz
   exact MvPolynomial.mem_support_iff.mp hm₀ hP0
 
-/-! ### P2.12: Actual Fraction-Field & Subfield No-$h$-th-Root Theorem -/
+/-! ### Actual Fraction-Field & Subfield No-$h$-th-Root Theorem -/
 
 private lemma mvPoly_no_hth_root_eq {K : Type*} [Field K]
     (h : ℕ) (hh : 2 ≤ h) (lam : K) (hlam : lam ≠ 0) (k : ℕ)
@@ -423,9 +415,9 @@ private lemma fracRing_no_hth_root {K : Type*} [Field K]
       (FractionRing (MvPolynomial (Fin 2) K)) hEq
     exact (mvPoly_no_hth_root_eq h hh lam hlam (k + 1) p q hq).2 hpoly
 
-/-- Proof of Theorem P2.12 (fraction-field and `IntermediateField.adjoin K {t, q}` no-$h$-th-root
+/-- Proof (fraction-field and `IntermediateField.adjoin K {t, q}` no-$h$-th-root
 theorem for `h ≥ 2`). -/
-theorem tauceti_fraction_field_no_hth_root_proved
+theorem noRadical
     {K C : Type*} [Field K] [Field C] [Algebra K C]
     (h : ℕ) (hh : 2 ≤ h) (lam : K) (hlam : lam ≠ 0) (b : ℤ) :
     (∀ x : FractionRing (MvPolynomial (Fin 2) K),
@@ -462,182 +454,11 @@ theorem tauceti_fraction_field_no_hth_root_proved
   rw [map_pow, hy', hxh, map_mul, map_mul, map_zpow₀, hΨ_comp, hΨ_comp, hΨ_comp]
   simp [ψ]
 
-/-! ### P2.13: General Multi-Variable Polynomial Weighted Degree & Exact Wan Degree -/
-
-private def monoWeight {ι : Type*} [Fintype ι] (cost : ι → ℕ) (m : Option ι →₀ ℕ) : ℕ :=
-  m none + ∑ i : ι, m (some i) * cost i
-
-private lemma monoWeight_add {ι : Type*} [Fintype ι] (cost : ι → ℕ)
-    (m₁ m₂ : Option ι →₀ ℕ) :
-    monoWeight cost (m₁ + m₂) = monoWeight cost m₁ + monoWeight cost m₂ := by
-  simp only [monoWeight, Finsupp.coe_add, Pi.add_apply, add_mul, Finset.sum_add_distrib]
-  ring
-
-private lemma finLex_add_eq_iff {n : ℕ} {u₁ u₂ v₁ v₂ : Lex (Fin n → ℕ)}
-    (hu : u₁ ≤ u₂) (hv : v₁ ≤ v₂)
-    (heq : toLex (ofLex u₁ + ofLex v₁) = toLex (ofLex u₂ + ofLex v₂)) :
-    u₁ = u₂ ∧ v₁ = v₂ := by
-  have heq_fn : ∀ k : Fin n, ofLex u₁ k + ofLex v₁ k = ofLex u₂ k + ofLex v₂ k := by
-    intro k
-    have hk := congrFun (congrArg ofLex heq) k
-    simpa only [ofLex_toLex, Pi.add_apply] using hk
-  have hnotlt : ¬ (u₁ < u₂) := by
-    intro hult
-    rcases eq_or_lt_of_le hv with rfl | hvlt
-    · rcases hult with ⟨k, _, hlt⟩
-      have hk := heq_fn k
-      change ofLex u₁ k < ofLex u₂ k at hlt
-      omega
-    · rcases hult with ⟨k₁, hpre₁, hlt₁⟩
-      rcases hvlt with ⟨k₂, hpre₂, hlt₂⟩
-      change ofLex u₁ k₁ < ofLex u₂ k₁ at hlt₁
-      change ofLex v₁ k₂ < ofLex v₂ k₂ at hlt₂
-      rcases lt_trichotomy k₁ k₂ with h12 | rfl | h21
-      · have hk := heq_fn k₁
-        have h2 : ofLex v₁ k₁ = ofLex v₂ k₁ := hpre₂ k₁ h12
-        omega
-      · have hk := heq_fn k₁
-        omega
-      · have hk := heq_fn k₂
-        have h1 : ofLex u₁ k₂ = ofLex u₂ k₂ := hpre₁ k₂ h21
-        omega
-  have hu_eq : u₁ = u₂ := le_antisymm hu (not_lt.mp hnotlt)
-  subst hu_eq
-  refine ⟨rfl, ?_⟩
-  apply ofLex.injective
-  funext k
-  have hk := heq_fn k
-  omega
-
-private lemma weightedPolyDeg_mul_proved {ι K : Type*} [Fintype ι] [Field K]
-    (cost : ι → ℕ) (f g : MvPolynomial (Option ι) K) (hf : f ≠ 0) (hg : g ≠ 0) :
-    weightedPolyDeg cost (f * g) = weightedPolyDeg cost f + weightedPolyDeg cost g := by
-  classical
-  change (f * g).support.sup (monoWeight cost) =
-    f.support.sup (monoWeight cost) + g.support.sup (monoWeight cost)
-  apply le_antisymm
-  · refine Finset.sup_le fun m hm => ?_
-    have hmem : m ∈ f.support + g.support := MvPolynomial.support_mul f g hm
-    rcases Finset.mem_add.mp hmem with ⟨m₁, hm₁, m₂, hm₂, rfl⟩
-    rw [monoWeight_add]
-    exact Nat.add_le_add (Finset.le_sup (f := monoWeight cost) hm₁)
-      (Finset.le_sup (f := monoWeight cost) hm₂)
-  · let e := Fintype.equivFin (Option ι)
-    let key : (Option ι →₀ ℕ) → ℕ ×ₗ Lex (Fin (Fintype.card (Option ι)) → ℕ) :=
-      fun m => toLex (monoWeight cost m, toLex (fun k => m (e.symm k)))
-    have hkey_fst_le : ∀ {m₁ m₂}, key m₁ ≤ key m₂ → monoWeight cost m₁ ≤ monoWeight cost m₂ := by
-      intro m₁ m₂ h
-      rw [Prod.Lex.le_iff] at h
-      rcases h with hlt | ⟨heq, _⟩
-      · exact le_of_lt hlt
-      · exact le_of_eq heq
-    have hkey_inj : Function.Injective key := by
-      intro m₁ m₂ h
-      have hsnd : toLex (fun k => m₁ (e.symm k)) = toLex (fun k => m₂ (e.symm k)) :=
-        congrArg (Prod.snd ∘ ofLex) h
-      ext x
-      have hx := congrFun (congrArg ofLex hsnd) (e x)
-      simpa using hx
-    have hfs : f.support.Nonempty := MvPolynomial.support_nonempty.mpr hf
-    have hgs : g.support.Nonempty := MvPolynomial.support_nonempty.mpr hg
-    obtain ⟨m_f, hmf_mem, hmf_max⟩ := Finset.exists_max_image f.support key hfs
-    obtain ⟨m_g, hmg_mem, hmg_max⟩ := Finset.exists_max_image g.support key hgs
-    have hwf : f.support.sup (monoWeight cost) = monoWeight cost m_f := by
-      apply le_antisymm
-      · exact Finset.sup_le fun m hm => hkey_fst_le (hmf_max m hm)
-      · exact Finset.le_sup (f := monoWeight cost) hmf_mem
-    have hwg : g.support.sup (monoWeight cost) = monoWeight cost m_g := by
-      apply le_antisymm
-      · exact Finset.sup_le fun m hm => hkey_fst_le (hmg_max m hm)
-      · exact Finset.le_sup (f := monoWeight cost) hmg_mem
-    have hcoeff : (f * g).coeff (m_f + m_g) = f.coeff m_f * g.coeff m_g := by
-      rw [MvPolynomial.coeff_mul]
-      rw [Finset.sum_eq_single (m_f, m_g)]
-      · intro p hp hpne
-        by_contra hnz
-        have hp1_nz : f.coeff p.1 ≠ 0 := left_ne_zero_of_mul hnz
-        have hp2_nz : g.coeff p.2 ≠ 0 := right_ne_zero_of_mul hnz
-        have hp1_mem : p.1 ∈ f.support := MvPolynomial.mem_support_iff.mpr hp1_nz
-        have hp2_mem : p.2 ∈ g.support := MvPolynomial.mem_support_iff.mpr hp2_nz
-        have hsum : p.1 + p.2 = m_f + m_g := Finset.mem_antidiagonal.mp hp
-        have hle1 : key p.1 ≤ key m_f := hmf_max p.1 hp1_mem
-        have hle2 : key p.2 ≤ key m_g := hmg_max p.2 hp2_mem
-        have hw1 : monoWeight cost p.1 ≤ monoWeight cost m_f := hkey_fst_le hle1
-        have hw2 : monoWeight cost p.2 ≤ monoWeight cost m_g := hkey_fst_le hle2
-        have hw_sum : monoWeight cost p.1 + monoWeight cost p.2 =
-            monoWeight cost m_f + monoWeight cost m_g := by
-          rw [← monoWeight_add, ← monoWeight_add, hsum]
-        have hw1_eq : monoWeight cost p.1 = monoWeight cost m_f := by omega
-        have hw2_eq : monoWeight cost p.2 = monoWeight cost m_g := by omega
-        have hl1 : toLex (fun k => p.1 (e.symm k)) ≤ toLex (fun k => m_f (e.symm k)) := by
-          rw [Prod.Lex.le_iff] at hle1
-          rcases hle1 with hlt | ⟨_, hle⟩
-          · exact absurd hlt (by change ¬ (monoWeight cost p.1 < monoWeight cost m_f); omega)
-          · exact hle
-        have hl2 : toLex (fun k => p.2 (e.symm k)) ≤ toLex (fun k => m_g (e.symm k)) := by
-          rw [Prod.Lex.le_iff] at hle2
-          rcases hle2 with hlt | ⟨_, hle⟩
-          · exact absurd hlt (by change ¬ (monoWeight cost p.2 < monoWeight cost m_g); omega)
-          · exact hle
-        have hl_sum :
-            toLex (ofLex (toLex (fun k => p.1 (e.symm k))) +
-              ofLex (toLex (fun k => p.2 (e.symm k)))) =
-            toLex (ofLex (toLex (fun k => m_f (e.symm k))) +
-              ofLex (toLex (fun k => m_g (e.symm k)))) := by
-          apply congrArg toLex
-          funext k
-          have hk := congrFun (congrArg DFunLike.coe hsum) (e.symm k)
-          simpa using hk
-        obtain ⟨hl1_eq, hl2_eq⟩ := finLex_add_eq_iff hl1 hl2 hl_sum
-        have hk1 : key p.1 = key m_f := by
-          change toLex (monoWeight cost p.1, toLex (fun k => p.1 (e.symm k))) =
-            toLex (monoWeight cost m_f, toLex (fun k => m_f (e.symm k)))
-          rw [hw1_eq, hl1_eq]
-        have hk2 : key p.2 = key m_g := by
-          change toLex (monoWeight cost p.2, toLex (fun k => p.2 (e.symm k))) =
-            toLex (monoWeight cost m_g, toLex (fun k => m_g (e.symm k)))
-          rw [hw2_eq, hl2_eq]
-        exact hpne (Prod.ext (hkey_inj hk1) (hkey_inj hk2))
-      · intro hnotmem
-        exact (hnotmem (by simp)).elim
-    have hnz : (f * g).coeff (m_f + m_g) ≠ 0 := by
-      rw [hcoeff]
-      exact mul_ne_zero (MvPolynomial.mem_support_iff.mp hmf_mem)
-        (MvPolynomial.mem_support_iff.mp hmg_mem)
-    have hmem : m_f + m_g ∈ (f * g).support := MvPolynomial.mem_support_iff.mpr hnz
-    rw [hwf, hwg, ← monoWeight_add]
-    exact Finset.le_sup (f := monoWeight cost) hmem
-
-/-- Proof of Theorem P2.13 (unconditional multiplicativity of `weightedPolyDeg` and exact Wan
-degree equality given split upper and lower bounds for an abstract degree function). -/
-theorem tauceti_general_polynomial_wan_degree_proved
-    {ι K : Type*} [Fintype ι] [Field K] (cost : ι → ℕ) :
-    (∀ f g : MvPolynomial (Option ι) K, f ≠ 0 → g ≠ 0 →
-      weightedPolyDeg cost (f * g) = weightedPolyDeg cost f + weightedPolyDeg cost g) ∧
-    (∀ (wanDeg : MvPolynomial (Option ι) K → WithTop ℕ),
-      (∀ f : MvPolynomial (Option ι) K, f ≠ 0 →
-        wanDeg f ≤ ((1 + weightedPolyDeg cost f : ℕ) : WithTop ℕ)) →
-      (∀ (f : MvPolynomial (Option ι) K) (N : ℕ),
-        wanDeg f ≤ (N : WithTop ℕ) →
-        ∀ m ∈ f.support, (m none + ∑ i : ι, m (some i) * cost i : ℤ) ≤ (N : ℤ) - 1) →
-      ∀ f : MvPolynomial (Option ι) K, f ≠ 0 →
-        wanDeg f = ((1 + weightedPolyDeg cost f : ℕ) : WithTop ℕ)) := by
-  refine ⟨weightedPolyDeg_mul_proved cost, ?_⟩
-  intro wanDeg hupper hlower f hf
-  have hle : wanDeg f ≤ ((1 + weightedPolyDeg cost f : ℕ) : WithTop ℕ) := hupper f hf
-  have hntop : wanDeg f ≠ ⊤ := ne_top_of_le_ne_top (WithTop.coe_ne_top) hle
-  obtain ⟨N, hN⟩ := WithTop.ne_top_iff_exists.mp hntop
-  have hN_le : N ≤ 1 + weightedPolyDeg cost f := WithTop.coe_le_coe.mp (hN.symm ▸ hle)
-  have hfs : f.support.Nonempty := MvPolynomial.support_nonempty.mpr hf
-  obtain ⟨m₀, hm₀_mem, hm₀_eq⟩ := Finset.exists_mem_eq_sup f.support hfs (monoWeight cost)
-  have hlb := hlower f N (le_of_eq hN.symm) m₀ hm₀_mem
-  have hdeg_eq : weightedPolyDeg cost f = m₀ none + ∑ i : ι, m₀ (some i) * cost i := hm₀_eq
-  have hN_ge : 1 + weightedPolyDeg cost f ≤ N := by
-    omega
-  rw [← hN]
-  exact congrArg (fun n : ℕ => (n : WithTop ℕ)) (le_antisymm hN_le hN_ge)
-
-/-! ### P2.14: Field-Level Yoshida $\mathbb{F}_2$-Affine Basis Power Relation & Conditional Independence Transfer -/
+/-- Yoshida signed period product $u(\varepsilon) = \prod_{\tau} c_\tau^{\varepsilon(\tau)}$
+for $\varepsilon : \mathrm{Fin}\ d \to \mathbb{F}_2$ (Paper Thm. 6.7(3)). -/
+def yoshidaProduct {d : ℕ} {C : Type*} [CommRing C]
+    (cPlus cMinus : Fin d → C) (ε : Fin d → ZMod 2) : C :=
+  ∏ τ : Fin d, if ε τ = 1 then cPlus τ else cMinus τ
 
 private def zmod2Lift (x : ZMod 2) : ℤ := if x = 1 then 1 else 0
 
@@ -687,7 +508,7 @@ private lemma exists_ratio_of_mem_adjoin {K L : Type*} [Field K] [Field L] [Alge
   rw [map_mul, hy', hφ_comp, hφ_comp] at h1
   exact h1
 
-private lemma isAlgebraic_of_mem_adjoin_subalgebra {K L : Type*} [Field K] [Field L] [Algebra K L]
+lemma isAlgebraic_of_mem_adjoin_subalgebra {K L : Type*} [Field K] [Field L] [Algebra K L]
     (S : Set L) {x : L} (hx : x ∈ IntermediateField.adjoin K S) :
     IsAlgebraic (Algebra.adjoin K S) x := by
   obtain ⟨a, b, hb_nz, hbx⟩ := exists_ratio_of_mem_adjoin S hx
@@ -777,7 +598,7 @@ private lemma isAlgebraic_inv_field {E L : Type*} [Field E] [Field L] [Algebra E
       simpa only [invOf_eq_inv] using
         (Polynomial.eval₂_reverse_eq_zero_iff (algebraMap E L) x p).mpr hp_eval
 
-private lemma isAlgebraic_of_zpow_mem {E L : Type*} [Field E] [Field L] [Algebra E L]
+lemma isAlgebraic_of_zpow_mem {E L : Type*} [Field E] [Field L] [Algebra E L]
     {x : L} {D : ℤ} (hD : D ≠ 0) {c : E} (hc : c ≠ 0) (heq : x ^ D = algebraMap E L c) :
     IsAlgebraic E x := by
   cases D with
@@ -807,10 +628,10 @@ private lemma isAlgebraic_of_zpow_mem {E L : Type*} [Field E] [Field L] [Algebra
     · simp only [map_sub, map_mul, map_pow, Polynomial.aeval_C, Polynomial.aeval_X, map_one]
       rw [hmul, sub_self]
 
-/-- Proof of Theorem P2.14 (Yoshida signed product membership in `IntermediateField.adjoin K (Set.range gen)`,
+/-- Proof (Yoshida signed product membership in `IntermediateField.adjoin K (Set.range gen)`,
 odd-determinant power relation for every $\mathbb{F}_2$-affine basis, and conditional algebraic
 independence transfer given `AlgebraicIndependent K gen`). -/
-theorem tauceti_yoshida_affine_basis_field_indep_proved
+theorem affineProducts
     {K C : Type*} [Field K] [Field C] [Algebra K C]
     {d : ℕ} (t : C) (cPlus cMinus : Fin d → C)
     (ht : t ≠ 0) (hcP : ∀ τ, cPlus τ ≠ 0) (hcM : ∀ τ, cMinus τ ≠ 0) :
@@ -1092,42 +913,10 @@ theorem tauceti_yoshida_affine_basis_field_indep_proved
     exact hP
   refine ⟨hind_fam, ?_⟩
   intro lam hlam m
-  have hshift := tauceti_alg_indep_scaling_and_tate_shift_proved t
+  have hshift := tateShift t
     (fun j => yoshidaProduct cPlus cMinus (ε j)) hind_fam lam hlam (fun j => ((d * m j : ℕ) : ℤ))
   simpa only [zpow_natCast] using hshift
 
-/-! ### P2.16: Actual `IntermediateField` Transcendence-Basis Tower Law & Squeeze -/
-
-/-- Proof of Theorem P2.16 (actual `IntermediateField` transcendence-basis tower law `a + b = c`
-and numerical dimension squeeze given the bounds). -/
-theorem tauceti_intermediate_field_tower_law_proved
-    {K F : Type*} [Field K] [Field F] [Algebra K F]
-    (E : IntermediateField K F)
-    {a b c : ℕ}
-    (b₁ : Fin a → E) (hb₁ : IsTranscendenceBasis K b₁)
-    (b₂ : Fin b → F) (hb₂ : IsTranscendenceBasis E b₂)
-    (b₃ : Fin c → F) (hb₃ : IsTranscendenceBasis K b₃) :
-    IsTranscendenceBasis K (Sum.elim (fun i => (b₁ i : F)) b₂) ∧
-    a + b = c ∧
-    (∀ d_C d_U : ℕ, a ≤ d_C → b ≤ d_U - d_C → c = d_U → d_C ≤ d_U → a = d_C) := by
-  have hcomb_swap : IsTranscendenceBasis K (Sum.elim b₂ (algebraMap E F ∘ b₁)) :=
-    hb₁.sumElim_comp hb₂
-  have hcomb : IsTranscendenceBasis K (Sum.elim (fun i => (b₁ i : F)) b₂) := by
-    have heq : (Sum.elim (fun i => (b₁ i : F)) b₂) =
-        (Sum.elim b₂ (algebraMap E F ∘ b₁)) ∘ Equiv.sumComm (Fin a) (Fin b) := by
-      funext x
-      cases x <;> rfl
-    rw [heq]
-    exact hcomb_swap.comp_equiv (Equiv.sumComm (Fin a) (Fin b))
-  have hcard : a + b = c := by
-    have hmk := hcomb.lift_cardinalMk_eq hb₃
-    have hcard_eq : ((a + b : ℕ) : Cardinal) = (c : Cardinal) := by
-      simpa [Cardinal.mk_fintype, Cardinal.lift_natCast] using hmk
-    exact Nat.cast_injective hcard_eq
-  refine ⟨hcomb, hcard, ?_⟩
-  intro d_C d_U ha hb hc hle
-  omega
-
-end SiegelHilbert118TauCeti
+end SiegelHilbert118.PeriodFields
 end
 end
