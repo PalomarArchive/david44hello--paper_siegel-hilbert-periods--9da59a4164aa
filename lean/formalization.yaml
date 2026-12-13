@@ -93,6 +93,17 @@ sources:
   location: "https://hexagonmath.org/2612.01663"
   relationship: other
   note: "Supporting library only. Theorem B and Section 6 underlie reduce in mixed_period_inequality, after interpreting the constant quotient in Corollary 7.3."
+related_formalizations:
+- id: https://github.com/david44hello/paper_siegel-hilbert-periods/blob/123502dc382b999a726757bdf3361f9201fbb663/lean_tauceti/SiegelHilbert118TauCeti/Proofs/TauCetiFieldTrdeg.lean
+  relationship: adapts
+  note: >-
+    The affine-basis independence proof adapts two field arguments from the
+    v1.10 TauCeti companion. P2.14 tauceti_yoshida_affine_basis_field_indep_proved
+    became PeriodFields.affineProducts, using odd-determinant power relations
+    to transfer independence to Yoshida products on an affine basis. P2.11
+    tauceti_alg_indep_scaling_and_tate_shift_proved became PeriodFields.tateShift,
+    preserving independence under nonzero base-field scaling and Tate powers
+    via shifted_independent in CriticalValues.lean.
 status:
   completeness: partial
   scope: >-
