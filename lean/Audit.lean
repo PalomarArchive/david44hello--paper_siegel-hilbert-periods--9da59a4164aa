@@ -1,0 +1,38 @@
+/- Copyright (C) Dave Goel 2026--now. Licensed under the Apache License 2.0; see LICENSE. -/
+module
+import SiegelHilbert118.Paper.Statements
+
+#print axioms SiegelHilbert118.prop_2_1_snc_suspension
+#print axioms SiegelHilbert118.prop_2_2_interior_cohomology
+#print axioms SiegelHilbert118.prop_2_3_symplectic_pairing
+#print axioms SiegelHilbert118.prop_2_4_f0_normality
+#print axioms SiegelHilbert118.sp4_finrank
+#print axioms SiegelHilbert118.even_lagrangian_obstruction
+#print axioms SiegelHilbert118.centralizer_double_transposition_d8
+#print axioms SiegelHilbert118.sl2_prod_no_alternating_form
+#print axioms SiegelHilbert118.sym3_phi_embedding_rigidity
+#print axioms SiegelHilbert118.inner_twist_orbit_count
+#print axioms SiegelHilbert118.prop_3_1_single_siegel_monodromy
+#print axioms SiegelHilbert118.prop_3_2_multi_siegel_monodromy
+#print axioms SiegelHilbert118.prop_3_3_gl4_to_sp4_lift
+#print axioms SiegelHilbert118.thm_1_siegel_mt_gpc
+#print axioms SiegelHilbert118.prop_4_1_petersson_quadric
+#print axioms SiegelHilbert118.prop_4_2_complementary_minor
+#print axioms SiegelHilbert118.critical_std_char
+#print axioms SiegelHilbert118.darboux_monomials_algebraicIndependent
+#print axioms SiegelHilbert118.thm_2_darboux_and_std_L
+#print axioms SiegelHilbert118.quadric_irreducible_and_no_hth_root
+#print axioms SiegelHilbert118.lem_5_1_and_5_2_translation_weights
+#print axioms SiegelHilbert118.thm_5_3_weighted_degree_rings
+#print axioms SiegelHilbert118.thm_3_std_L_effectiveness
+#print axioms SiegelHilbert118.sl2_finrank_and_hilbert_ht
+#print axioms SiegelHilbert118.prop_6_1_lem_6_2_thm_6_3_hilbert_monodromy
+#print axioms SiegelHilbert118.thm_6_4_cor_6_5_hilbert_mt_gpc
+#print axioms SiegelHilbert118.spin4_to_so4_exact_kernel_and_dim
+#print axioms SiegelHilbert118.thm_6_6_asai_real_quadratic
+#print axioms SiegelHilbert118.affine_basis_matrix_det_odd
+#print axioms SiegelHilbert118.segre_flattening_and_partial_conj_basis
+#print axioms SiegelHilbert118.thm_4_hilbert_L_effectiveness
+#print axioms SiegelHilbert118.lie_type_and_adjoint_weight_separation
+#print axioms SiegelHilbert118.thm_5_grand_disjointness_and_nori
+#print axioms SiegelHilbert118.nonvacuity_all_hypotheses

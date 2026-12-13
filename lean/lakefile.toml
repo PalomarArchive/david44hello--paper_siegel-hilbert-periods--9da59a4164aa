@@ -1,0 +1,23 @@
+# Copyright (C) Dave Goel 2026--now. Licensed under the Apache License 2.0; see LICENSE.
+name = "siegel_hilbert_118"
+version = "0.1.0"
+defaultTargets = ["SiegelHilbert118"]
+
+[leanOptions]
+autoImplicit = false
+relaxedAutoImplicit = false
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4.git"
+rev = "v4.35.0"
+
+[[lean_lib]]
+name = "SiegelHilbert118"
+globs = ["SiegelHilbert118", "SiegelHilbert118.+"]
+
+[[lean_lib]]
+name = "RegistryChallenge"
+
+[[lean_lib]]
+name = "RegistrySolution"

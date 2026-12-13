@@ -1,0 +1,22 @@
+{
+  "challenge_module": "RegistryChallenge",
+  "solution_module": "RegistrySolution",
+  "theorem_names": [
+    "SiegelHilbert118.sp4_finrank",
+    "SiegelHilbert118.centralizer_double_transposition_d8",
+    "SiegelHilbert118.sym3_phi_embedding_rigidity",
+    "SiegelHilbert118.prop_4_2_complementary_minor",
+    "SiegelHilbert118.darboux_monomials_algebraicIndependent",
+    "SiegelHilbert118.quadric_irreducible_and_no_hth_root",
+    "SiegelHilbert118.thm_3_std_L_effectiveness",
+    "SiegelHilbert118.spin4_to_so4_exact_kernel_and_dim",
+    "SiegelHilbert118.affine_basis_matrix_det_odd",
+    "SiegelHilbert118.thm_4_hilbert_L_effectiveness"
+  ],
+  "definition_names": [],
+  "permitted_axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ]
+}
